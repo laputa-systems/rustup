@@ -65,7 +65,13 @@ fn component_for_bin(binary: &str) -> Option<&'static str> {
 
 #[macro_use]
 pub mod cli;
-#[cfg(all(feature = "reqwest-rustls-tls", not(target_os = "android")))]
+#[cfg(all(
+    feature = "reqwest-rustls",
+    not(any(feature = "reqwest-rustls-tls", feature = "reqwest-rustls-graviola"))
+))]
+compile_error!("reqwest-rustls requires a crypto provider feature");
+
+#[cfg(all(feature = "reqwest-rustls", not(target_os = "android")))]
 mod anchors;
 mod command;
 mod config;

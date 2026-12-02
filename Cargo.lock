@@ -841,6 +841,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "graviola"
+version = "0.4.5"
+source = "git+https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+dependencies = [
+ "cfg-if 1.0.4",
+ "getrandom 0.4.3",
+]
+
+[[package]]
 name = "h2"
 version = "0.4.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2016,6 +2025,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustls-graviola"
+version = "0.4.0"
+source = "git+https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+dependencies = [
+ "graviola",
+ "rustls",
+]
+
+[[package]]
 name = "rustls-native-certs"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2121,6 +2139,7 @@ dependencies = [
  "retry",
  "rs_tracing",
  "rustls",
+ "rustls-graviola",
  "rustls-platform-verifier",
  "rustls-webpki",
  "same-file",
