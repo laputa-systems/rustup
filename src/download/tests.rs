@@ -103,7 +103,7 @@ mod curl {
     }
 }
 
-#[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+#[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
 mod reqwest {
     use std::env::set_var;
     use std::error::Error;
@@ -120,10 +120,10 @@ mod reqwest {
     use super::{scrub_env, serve_file, tmp_dir, write_file};
     use crate::download::{Backend, Event, TlsBackend};
 
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(feature = "reqwest-rustls")]
     const DOWNLOAD_BACKEND: Backend = Backend::Reqwest(TlsBackend::Rustls);
 
-    #[cfg(all(not(feature = "reqwest-rustls-tls"), feature = "reqwest-native-tls"))]
+    #[cfg(all(not(feature = "reqwest-rustls"), feature = "reqwest-native-tls"))]
     const DOWNLOAD_BACKEND: Backend = Backend::Reqwest(TlsBackend::NativeTls);
 
     // Tests for correctly retrieving the proxy (host, port) tuple from $https_proxy

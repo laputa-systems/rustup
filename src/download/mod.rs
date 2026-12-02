@@ -9,14 +9,14 @@ use std::time::Duration;
 use anyhow::Context;
 #[cfg(any(
     not(feature = "curl-backend"),
-    not(feature = "reqwest-rustls-tls"),
+    not(feature = "reqwest-rustls"),
     not(feature = "reqwest-native-tls")
 ))]
 use anyhow::anyhow;
 use sha2::Sha256;
 use thiserror::Error;
 use tracing::debug;
-#[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+#[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
 use tracing::info;
 use tracing::warn;
 use url::Url;
@@ -78,7 +78,7 @@ pub(crate) async fn download_file_with_resume(
 
 pub(crate) fn is_network_failure(err: &anyhow::Error) -> bool {
     match err.downcast_ref::<DownloadError>() {
-        #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+        #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
         Some(DownloadError::Reqwest(e)) => e.is_timeout() || e.is_connect(),
         _ => false,
     }
@@ -92,7 +92,7 @@ async fn download_file_(
     status: Option<&DownloadStatus>,
     process: &Process,
 ) -> anyhow::Result<()> {
-    #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+    #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
     use crate::download::{Backend, Event, TlsBackend};
     use sha2::Digest;
     use std::cell::RefCell;
@@ -147,7 +147,7 @@ async fn download_file_(
 
     let backend = match (use_curl_backend, use_rustls) {
         // If environment specifies a backend that's unavailable, error out
-        #[cfg(not(feature = "reqwest-rustls-tls"))]
+        #[cfg(not(feature = "reqwest-rustls"))]
         (_, Some(true)) => {
             return Err(anyhow!(
                 "RUSTUP_USE_RUSTLS is set, but this rustup distribution was not built with the reqwest-rustls-tls feature"
@@ -178,7 +178,7 @@ async fn download_file_(
             }
             Backend::Reqwest(TlsBackend::NativeTls)
         }
-        #[cfg(feature = "reqwest-rustls-tls")]
+        #[cfg(feature = "reqwest-rustls")]
         _ => {
             if use_curl_backend == Some(true) {
                 info!(
@@ -189,10 +189,10 @@ async fn download_file_(
         }
 
         // Falling back if only one backend is available
-        #[cfg(all(not(feature = "reqwest-rustls-tls"), feature = "reqwest-native-tls"))]
+        #[cfg(all(not(feature = "reqwest-rustls"), feature = "reqwest-native-tls"))]
         _ => Backend::Reqwest(TlsBackend::NativeTls),
         #[cfg(all(
-            not(feature = "reqwest-rustls-tls"),
+            not(feature = "reqwest-rustls"),
             not(feature = "reqwest-native-tls"),
             feature = "curl-backend"
         ))]
@@ -211,7 +211,7 @@ async fn download_file_(
     match backend {
         #[cfg(feature = "curl-backend")]
         Backend::Curl => debug!("downloading with curl"),
-        #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+        #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
         Backend::Reqwest(_) => debug!("downloading with reqwest"),
     };
 
@@ -242,7 +242,7 @@ const REQWEST_DEFAULT_TLS_USER_AGENT: &str = concat!(
     " (reqwest; default-tls)"
 );
 
-#[cfg(feature = "reqwest-rustls-tls")]
+#[cfg(feature = "reqwest-rustls")]
 const REQWEST_RUSTLS_TLS_USER_AGENT: &str =
     concat!("rustup/", env!("CARGO_PKG_VERSION"), " (reqwest; rustls)");
 
@@ -250,7 +250,7 @@ const REQWEST_RUSTLS_TLS_USER_AGENT: &str =
 enum Backend {
     #[cfg(feature = "curl-backend")]
     Curl,
-    #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+    #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
     Reqwest(TlsBackend),
 }
 
@@ -373,7 +373,7 @@ impl Backend {
     #[cfg_attr(
         all(
             not(feature = "curl-backend"),
-            not(feature = "reqwest-rustls-tls"),
+            not(feature = "reqwest-rustls"),
             not(feature = "reqwest-native-tls")
         ),
         allow(unused_variables)
@@ -388,22 +388,22 @@ impl Backend {
         match self {
             #[cfg(feature = "curl-backend")]
             Self::Curl => curl::download(url, resume_from, callback, timeout),
-            #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+            #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
             Self::Reqwest(tls) => tls.download(url, resume_from, callback, timeout).await,
         }
     }
 }
 
-#[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+#[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
 #[derive(Debug, Copy, Clone)]
 enum TlsBackend {
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(feature = "reqwest-rustls")]
     Rustls,
     #[cfg(feature = "reqwest-native-tls")]
     NativeTls,
 }
 
-#[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+#[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
 impl TlsBackend {
     async fn download(
         self,
@@ -413,7 +413,7 @@ impl TlsBackend {
         timeout: Duration,
     ) -> anyhow::Result<()> {
         let client = match self {
-            #[cfg(feature = "reqwest-rustls-tls")]
+            #[cfg(feature = "reqwest-rustls")]
             Self::Rustls => reqwest_be::rustls_client(timeout)?,
             #[cfg(feature = "reqwest-native-tls")]
             Self::NativeTls => reqwest_be::native_tls_client(timeout)?,
@@ -552,21 +552,21 @@ mod curl {
     }
 }
 
-#[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+#[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
 mod reqwest_be {
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(feature = "reqwest-rustls")]
     use std::sync::Arc;
-    #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+    #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
     use std::sync::OnceLock;
     use std::{io, time::Duration};
 
-    #[cfg(all(feature = "reqwest-rustls-tls", not(target_os = "android")))]
+    #[cfg(all(feature = "reqwest-rustls", not(target_os = "android")))]
     use crate::anchors::RUSTUP_TRUST_ANCHORS;
     use anyhow::{Context, anyhow};
     use reqwest::{Client, ClientBuilder, Proxy, Response, header};
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(all(feature = "reqwest-rustls-tls", not(feature = "reqwest-rustls-graviola")))]
     use rustls::crypto::aws_lc_rs;
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(feature = "reqwest-rustls")]
     use rustls_platform_verifier::Verifier;
     use tokio_stream::StreamExt;
     use url::Url;
@@ -620,13 +620,16 @@ mod reqwest_be {
             .proxy(Proxy::custom(env_proxy))
     }
 
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(feature = "reqwest-rustls")]
     pub(super) fn rustls_client(timeout: Duration) -> Result<&'static Client, DownloadError> {
         // If the client is already initialized, the passed timeout is ignored.
         if let Some(client) = CLIENT_RUSTLS_TLS.get() {
             return Ok(client);
         }
 
+        #[cfg(feature = "reqwest-rustls-graviola")]
+        let provider = Arc::new(rustls_graviola::default_provider());
+        #[cfg(all(feature = "reqwest-rustls-tls", not(feature = "reqwest-rustls-graviola")))]
         let provider = Arc::new(aws_lc_rs::default_provider());
         #[cfg(not(target_os = "android"))]
         let result =
@@ -658,7 +661,7 @@ mod reqwest_be {
         Ok(CLIENT_RUSTLS_TLS.get().unwrap())
     }
 
-    #[cfg(feature = "reqwest-rustls-tls")]
+    #[cfg(feature = "reqwest-rustls")]
     static CLIENT_RUSTLS_TLS: OnceLock<Client> = OnceLock::new();
 
     #[cfg(feature = "reqwest-native-tls")]
@@ -750,7 +753,7 @@ enum DownloadError {
     Message(String),
     #[error(transparent)]
     IoError(#[from] std::io::Error),
-    #[cfg(any(feature = "reqwest-rustls-tls", feature = "reqwest-native-tls"))]
+    #[cfg(any(feature = "reqwest-rustls", feature = "reqwest-native-tls"))]
     #[error(transparent)]
     Reqwest(#[from] ::reqwest::Error),
     #[cfg(feature = "curl-backend")]
